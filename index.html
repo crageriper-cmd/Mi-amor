@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d0b12">
-<title>Mi Amor — Intelligent, Safer Connections</title>
+<title>Mi Amor — Phone Verified, Intelligent Connections</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--bg:#0b0910;--card:#15121b;--text:#fff;--muted:#aaa3b4;--pink:#ff3d78;--pink2:#ff6a95;--line:#292431}
@@ -47,11 +47,12 @@ input,textarea{width:100%;background:#0e0b12;border:1px solid var(--line);color:
     <div class="brand">Mi <span>Amor</span> ♥</div>
     <p>Real connections. Real conversations. Your person could be one swipe away.</p>
     <div class="tabs"><button id="loginTab" class="on">Sign in</button><button id="signupTab">Create account</button></div>
-    <input id="email" type="email" maxlength="254" autocomplete="email" placeholder="Email address">
-    <input id="password" type="password" minlength="8" maxlength="128" autocomplete="current-password" placeholder="Password">
     <div id="nameWrap" class="hidden"><input id="fullName" maxlength="80" autocomplete="name" placeholder="Your name"></div>
-    <button id="authBtn" class="primary">Sign in</button>
-    <p class="small">Your password is handled by Supabase Auth. Mi Amor will never ask you for passwords, recovery codes, money, or payment credentials.</p>
+    <input id="phone" type="tel" maxlength="20" autocomplete="tel" inputmode="tel" placeholder="+254 712 345 678">
+    <div id="otpWrap" class="hidden"><input id="otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit SMS code"></div>
+    <button id="authBtn" class="primary">Send code</button>
+    <button id="resendBtn" class="secondary hidden" type="button">Resend code</button>
+    <p class="small">We'll send a one-time SMS code. Never share your code with anyone, including someone claiming to be Mi Amor support.</p>
   </div>
 </section>
 
@@ -121,7 +122,6 @@ function configured(){
 
 // Client-side validation improves UX; database/RLS rules must remain the final security boundary.
 const LIMITS = { name:80, city:80, country:80, gender:40, bio:500, message:2000, fileBytes:8*1024*1024 };
-const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/i;
 const safeText = (value, max) => String(value ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim().slice(0,max);
 const validName = v => /^[\p{L}\p{M}0-9 ._''-]{1,80}$/u.test(v);
 const validPlace = v => /^[\p{L}\p{M}0-9 .,'-]{1,80}$/u.test(v);
@@ -144,30 +144,84 @@ const isAllowedImage = async (file) => {
   return jpg || png || webp;
 };
 
+let authModeSignup=false, otpSent=false, otpPhone="";
+
 $("loginTab").onclick=()=>authMode(false);
 $("signupTab").onclick=()=>authMode(true);
+$("resendBtn").onclick=()=>sendPhoneCode(true);
+
 function authMode(signup){
-  $("loginTab").classList.toggle("on",!signup); $("signupTab").classList.toggle("on",signup);
-  $("nameWrap").classList.toggle("hidden",!signup); $("authBtn").textContent=signup?"Create account":"Sign in";
+  authModeSignup=signup;
+  $("loginTab").classList.toggle("on",!signup);
+  $("signupTab").classList.toggle("on",signup);
+  $("nameWrap").classList.toggle("hidden",!signup);
+  $("authBtn").textContent=otpSent?"Verify code":"Send code";
 }
+
+function normalizePhone(value){
+  // Keep + and digits only. Supabase expects E.164-style phone numbers.
+  const v=String(value||"").trim();
+  if(!/^\+?[1-9]\d{7,14}$/.test(v.replace(/[\s().-]/g,""))) return null;
+  const digits=v.replace(/[^\d+]/g,"");
+  return digits.startsWith("+")?digits:"+"+digits;
+}
+
 $("authBtn").onclick=async()=>{
-  if(!configured()) return toast("Add your Supabase URL and anon/publishable key in index.html first.");
-  const email=safeText($("email").value,254).toLowerCase(), password=$("password").value, signup=!$("nameWrap").classList.contains("hidden");
-  if(!email || !emailRe.test(email)) return toast("Enter a valid email address.");
-  if(password.length < 8 || password.length > 128) return toast("Password must be 8–128 characters.");
-  if(!rate(`auth:${email}`,5,60000)) return toast("Too many attempts. Please wait a minute.");
-  const fullName=safeText($("fullName").value,LIMITS.name);
-  if(signup && (!fullName || !validName(fullName))) return toast("Enter a valid name (up to 80 characters).");
-  let res;
-  if(signup){
-    res=await sb.auth.signUp({email,password,options:{data:{full_name:fullName}}});
-    if(res.error) return toast(res.error.message);
-    toast("Account created. Check your email if confirmation is enabled.");
-  }else{
-    res=await sb.auth.signInWithPassword({email,password});
-    if(res.error) return toast(res.error.message);
-    await start();
+  if(!configured()) return toast("Add your Supabase URL and publishable key in index.html first.");
+
+  if(!otpSent){
+    const phone=normalizePhone($("phone").value);
+    if(!phone) return toast("Enter a valid phone number with country code, e.g. +254712345678.");
+    if(!rate(`otp:${phone}`,3,600000)) return toast("Too many SMS requests. Please wait before trying again.");
+
+    const fullName=safeText($("fullName").value,LIMITS.name);
+    if(authModeSignup && (!fullName || !validName(fullName)))
+      return toast("Enter a valid name (up to 80 characters).");
+
+    const options={shouldCreateUser:authModeSignup};
+    if(authModeSignup) options.data={full_name:fullName};
+
+    const {error}=await sb.auth.signInWithOtp({phone,options});
+    if(error) return toast(error.message);
+
+    otpPhone=phone;
+    otpSent=true;
+    $("otpWrap").classList.remove("hidden");
+    $("resendBtn").classList.remove("hidden");
+    $("authBtn").textContent="Verify code";
+    toast("Verification code sent by SMS.");
+    return;
   }
+
+  const token=$("otp").value.trim();
+  if(!/^\d{6}$/.test(token)) return toast("Enter the 6-digit verification code.");
+  if(!rate(`verify:${otpPhone}`,8,600000)) return toast("Too many verification attempts. Please wait.");
+
+  const {data,error}=await sb.auth.verifyOtp({
+    phone:otpPhone,
+    token,
+    type:"sms"
+  });
+  if(error) return toast(error.message);
+  if(!data.session) return toast("Verification succeeded, but no session was returned.");
+
+  await start();
+};
+
+async function sendPhoneCode(isResend=false){
+  const phone=normalizePhone($("phone").value);
+  if(!phone) return toast("Enter a valid phone number with country code.");
+  if(!rate(`otp:${phone}`,3,600000)) return toast("Too many SMS requests. Please wait before trying again.");
+
+  const {error}=await sb.auth.signInWithOtp({
+    phone,
+    options:{shouldCreateUser:authModeSignup}
+  });
+  if(error) return toast(error.message);
+  otpPhone=phone; otpSent=true;
+  $("otpWrap").classList.remove("hidden");
+  $("authBtn").textContent="Verify code";
+  toast(isResend?"A new code was sent.":"Verification code sent by SMS.");
 };
 
 async function start(){
