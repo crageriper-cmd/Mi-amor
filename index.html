@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d0b12">
+<title>Mi Amor — Intelligent, Safer Connections</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#0b0910;--card:#15121b;--text:#fff;--muted:#aaa3b4;--pink:#ff3d78;--pink2:#ff6a95;--line:#292431}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% -10%,#351324 0,#0b0910 42%);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+button,input,textarea{font:inherit}.hidden{display:none!important}.app{width:min(100%,520px);margin:auto;min-height:100vh;padding-bottom:82px}
+header{height:70px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;position:sticky;top:0;background:#0b0910dd;backdrop-filter:blur(16px);z-index:10;border-bottom:1px solid #211d27}
+.logo{font-size:25px;font-weight:900;letter-spacing:-1px}.logo span{color:var(--pink)}
+.icon{width:42px;height:42px;border:1px solid var(--line);border-radius:50%;background:#15121b;color:#fff;display:grid;place-items:center;cursor:pointer}
+main{padding:18px}.hero{text-align:center;padding:20px 5px}.hero h1{font-size:32px;margin:0 0 8px}.hero p{color:var(--muted);margin:0}
+.card{position:relative;height:60vh;min-height:430px;max-height:650px;border-radius:30px;overflow:hidden;background:#19151f;border:1px solid #2a2530;box-shadow:0 25px 70px #0008}
+.card img{width:100%;height:100%;object-fit:cover}.shade{position:absolute;inset:35% 0 0;background:linear-gradient(transparent,#000d 72%,#000f)}
+.info{position:absolute;left:22px;right:22px;bottom:22px}.name{font-size:30px;font-weight:900}.meta{font-size:15px;color:#eee;margin-top:4px}.bio{font-size:14px;color:#ddd;margin-top:10px;line-height:1.4}
+.actions{display:flex;justify-content:center;gap:22px;padding:18px}.action{width:62px;height:62px;border-radius:50%;border:1px solid var(--line);background:#17131c;color:#fff;font-size:25px;box-shadow:0 8px 25px #0007;cursor:pointer}.like{border-color:#7e2443;color:#ff4d83}.pass{color:#bbb}
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,520px);height:72px;background:#100d15ee;backdrop-filter:blur(18px);border-top:1px solid var(--line);display:flex;justify-content:space-around;align-items:center;z-index:20}nav button{background:none;border:0;color:#8e8798;font-size:23px;cursor:pointer}nav button.active{color:var(--pink)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:18px;margin-bottom:14px}.panel h2{margin:0 0 14px}
+input,textarea{width:100%;background:#0e0b12;border:1px solid var(--line);color:#fff;border-radius:14px;padding:13px;outline:none;margin:6px 0}input:focus,textarea:focus{border-color:#9f3557}
+.primary{width:100%;border:0;border-radius:15px;padding:14px;background:linear-gradient(135deg,var(--pink),var(--pink2));color:#fff;font-weight:800;cursor:pointer;margin-top:8px}
+.secondary{width:100%;border:1px solid var(--line);border-radius:15px;padding:13px;background:#17131c;color:#fff;font-weight:700;cursor:pointer;margin-top:8px}
+.auth{min-height:100vh;display:grid;place-items:center;padding:22px}.authbox{width:min(100%,440px);background:#14111aee;border:1px solid var(--line);border-radius:28px;padding:25px;box-shadow:0 30px 80px #0009}.brand{text-align:center;font-size:38px;font-weight:950;margin-bottom:8px}.brand span{color:var(--pink)}.authbox p{text-align:center;color:var(--muted)}
+.tabs{display:flex;background:#0e0b12;border-radius:13px;padding:4px;margin:18px 0}.tabs button{flex:1;padding:10px;border:0;background:transparent;color:#888;border-radius:10px}.tabs .on{background:#29212b;color:#fff}
+.row{display:flex;gap:10px;align-items:center}.avatar{width:58px;height:58px;border-radius:50%;object-fit:cover;background:#29242e}.match{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.chat{height:58vh;overflow:auto;padding:8px}.bubble{max-width:78%;padding:10px 13px;border-radius:17px;margin:7px 0;line-height:1.35}.mine{margin-left:auto;background:#e83d70}.theirs{background:#29232f}.composer{display:flex;gap:8px}.composer input{margin:0}.composer button{width:52px;border:0;border-radius:14px;background:var(--pink);color:#fff}
+.small{font-size:12px;color:var(--muted)}.empty{text-align:center;padding:50px 20px;color:var(--muted)}
+.toast{position:fixed;top:78px;left:50%;transform:translateX(-50%);background:#fff;color:#111;padding:11px 16px;border-radius:13px;z-index:99;box-shadow:0 10px 30px #0008}
+@media(min-width:700px){body{padding:20px 0}.app{border-left:1px solid #18151d;border-right:1px solid #18151d}}
+
+.ai-panel{margin:0 0 16px;padding:16px;border-radius:24px;background:linear-gradient(145deg,#1b1118,#120e15);border:1px solid #3b2531;box-shadow:0 18px 50px #0006}
+.ai-head{display:flex;align-items:center;justify-content:space-between}.ai-title{font-weight:900;font-size:18px}.ai-badge{font-size:10px;font-weight:900;padding:6px 9px;border-radius:999px;background:#321d29;color:#ff91ae}
+.ai-summary{color:var(--muted);font-size:13px;line-height:1.45;margin-top:7px}.ai-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}.ai-stat{background:#0f0c13;border:1px solid #28222c;border-radius:16px;padding:11px}.ai-stat strong{display:block;font-size:22px}.ai-stat span{font-size:11px;color:var(--muted)}
+.safety-row{display:flex;gap:8px;margin-top:10px}.safety-btn,.report-btn{flex:1;border:1px solid #4a303a;background:#1a1218;color:#fff;border-radius:12px;padding:9px;font-weight:700;cursor:pointer}
+.ai-good{color:#8ee3bb}.ai-warn{color:#ffc56b}.ai-risk{color:#ff718f}
+
+</style>
+</head>
+<body>
+<div id="toast" class="toast hidden"></div>
+
+<section id="auth" class="auth">
+  <div class="authbox">
+    <div class="brand">Mi <span>Amor</span> ♥</div>
+    <p>Real connections. Real conversations. Your person could be one swipe away.</p>
+    <div class="tabs"><button id="loginTab" class="on">Sign in</button><button id="signupTab">Create account</button></div>
+    <input id="email" type="email" maxlength="254" autocomplete="email" placeholder="Email address">
+    <input id="password" type="password" minlength="8" maxlength="128" autocomplete="current-password" placeholder="Password">
+    <div id="nameWrap" class="hidden"><input id="fullName" maxlength="80" autocomplete="name" placeholder="Your name"></div>
+    <button id="authBtn" class="primary">Sign in</button>
+    <p class="small">Your password is handled by Supabase Auth. Mi Amor will never ask you for passwords, recovery codes, money, or payment credentials.</p>
+  </div>
+</section>
+
+<div id="app" class="app hidden">
+<header><div class="logo">Mi <span>Amor</span> ♥</div><button class="icon" id="logout">↗</button></header>
+<main>
+<section id="homeView">
+  <div class="hero"><h1>Find your connection</h1><p>Discover people who are looking for something real.</p></div>
+<div id="aiPanel" class="ai-panel hidden">
+<div class="ai-head"><div class="ai-title">Mi Amor Intelligence ✦</div><div class="ai-badge">SMART MATCH</div></div>
+<div id="aiSummary" class="ai-summary">Analyzing compatibility and safety signals…</div>
+<div class="ai-grid"><div class="ai-stat"><strong id="compatScore">—</strong><span>compatibility</span></div>
+<div class="ai-stat"><strong id="safetyScore">—</strong><span>safety signals</span></div></div>
+</div>
+
+  <div id="discoverCard" class="card">
+    <div class="empty">Loading profiles…</div>
+  </div>
+  <div class="actions">
+    <button class="action pass" id="passBtn">×</button>
+    <button class="action like" id="likeBtn">♥</button>
+  </div>
+</section>
+
+<section id="matchesView" class="hidden">
+  <div class="hero"><h1>Your matches</h1><p>When two people like each other, the conversation starts here.</p></div>
+  <div id="matchesList" class="panel"></div>
+</section>
+
+<section id="chatView" class="hidden">
+  <div class="hero"><h1 id="chatTitle">Messages</h1><p id="chatSub">Your private conversations</p></div>
+  <div class="panel"><div id="chatBox" class="chat"></div><div class="composer"><input id="chatInput" maxlength="2000" autocomplete="off" placeholder="Write a message…"><button id="sendBtn">➤</button></div></div>
+</section>
+
+<section id="profileView" class="hidden">
+  <div class="hero"><h1>Your profile</h1><p>Show people the real you.</p></div>
+  <div class="panel">
+    <input id="pName" maxlength="80" placeholder="Full name"><input id="pCity" maxlength="80" placeholder="City"><input id="pCountry" maxlength="80" placeholder="Country">
+    <input id="pGender" maxlength="40" placeholder="Gender"><textarea id="pBio" rows="4" maxlength="500" placeholder="Tell people about yourself"></textarea>
+    <button id="saveProfile" class="primary">Save profile</button>
+    <button id="uploadBtn" class="secondary">Choose profile photo</button>
+    <input id="photoInput" type="file" accept="image/*" class="hidden">
+    <div id="photoStatus" class="small"></div>
+  </div>
+</section>
+</main>
+<nav><button id="homeNav" class="active">⌂</button><button id="matchesNav">♡</button><button id="chatNav">▢</button><button id="profileNav">●</button></nav>
+</div>
+
+<script>
+/* ==========================================================
+   1) PUT YOUR SUPABASE PROJECT URL + ANON/PUBLISHABLE KEY HERE
+   Do NOT put a service_role/secret key in frontend code.
+   ========================================================== */
+const SUPABASE_URL = "https://cvptbmzamexguodsebki.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_brQGrANB0EUIzE2fAuffHw_8UjVc2u4";
+
+let sb = null, user = null, profiles = [], currentIndex = 0, activeMatch = null;
+
+const $ = id => document.getElementById(id);
+const toast = msg => { $("toast").textContent=msg; $("toast").classList.remove("hidden"); setTimeout(()=>$("toast").classList.add("hidden"),2500); };
+
+function configured(){
+  return SUPABASE_URL.startsWith("http") && !SUPABASE_URL.includes("YOUR_") &&
+         SUPABASE_ANON_KEY && !SUPABASE_ANON_KEY.includes("YOUR_");
+}
+
+// Client-side validation improves UX; database/RLS rules must remain the final security boundary.
+const LIMITS = { name:80, city:80, country:80, gender:40, bio:500, message:2000, fileBytes:8*1024*1024 };
+const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/i;
+const safeText = (value, max) => String(value ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim().slice(0,max);
+const validName = v => /^[\p{L}\p{M}0-9 ._''-]{1,80}$/u.test(v);
+const validPlace = v => /^[\p{L}\p{M}0-9 .,'-]{1,80}$/u.test(v);
+const validateProfile = (p) => {
+  if(!p.full_name || !validName(p.full_name)) return "Enter a valid name (up to 80 characters).";
+  if(p.city && !validPlace(p.city)) return "City contains unsupported characters.";
+  if(p.country && !validPlace(p.country)) return "Country contains unsupported characters.";
+  if(p.gender && p.gender.length > LIMITS.gender) return "Gender is too long.";
+  if(p.bio.length > LIMITS.bio) return "Bio must be 500 characters or fewer.";
+  return null;
+};
+const rate = (() => { const buckets = new Map(); return (key, max, windowMs) => { const now=Date.now(); const a=(buckets.get(key)||[]).filter(t=>now-t<windowMs); if(a.length>=max) return false; a.push(now); buckets.set(key,a); return true; }; })();
+const isAllowedImage = async (file) => {
+  if(!file || !["image/jpeg","image/png","image/webp"].includes(file.type)) return false;
+  if(file.size < 1 || file.size > LIMITS.fileBytes) return false;
+  const head = new Uint8Array(await file.slice(0,12).arrayBuffer());
+  const jpg = head[0]===0xFF && head[1]===0xD8 && head[2]===0xFF;
+  const png = head.slice(0,8).every((v,i)=>v===[0x89,0x50,0x4E,0x47,0x0D,0x0A,0x1A,0x0A][i]);
+  const webp = head[0]===0x52 && head[1]===0x49 && head[2]===0x46 && head[3]===0x46 && head[8]===0x57 && head[9]===0x45 && head[10]===0x42 && head[11]===0x50;
+  return jpg || png || webp;
+};
+
+$("loginTab").onclick=()=>authMode(false);
+$("signupTab").onclick=()=>authMode(true);
+function authMode(signup){
+  $("loginTab").classList.toggle("on",!signup); $("signupTab").classList.toggle("on",signup);
+  $("nameWrap").classList.toggle("hidden",!signup); $("authBtn").textContent=signup?"Create account":"Sign in";
+}
+$("authBtn").onclick=async()=>{
+  if(!configured()) return toast("Add your Supabase URL and anon/publishable key in index.html first.");
+  const email=safeText($("email").value,254).toLowerCase(), password=$("password").value, signup=!$("nameWrap").classList.contains("hidden");
+  if(!email || !emailRe.test(email)) return toast("Enter a valid email address.");
+  if(password.length < 8 || password.length > 128) return toast("Password must be 8–128 characters.");
+  if(!rate(`auth:${email}`,5,60000)) return toast("Too many attempts. Please wait a minute.");
+  const fullName=safeText($("fullName").value,LIMITS.name);
+  if(signup && (!fullName || !validName(fullName))) return toast("Enter a valid name (up to 80 characters).");
+  let res;
+  if(signup){
+    res=await sb.auth.signUp({email,password,options:{data:{full_name:fullName}}});
+    if(res.error) return toast(res.error.message);
+    toast("Account created. Check your email if confirmation is enabled.");
+  }else{
+    res=await sb.auth.signInWithPassword({email,password});
+    if(res.error) return toast(res.error.message);
+    await start();
+  }
+};
+
+async function start(){
+  const {data}=await sb.auth.getUser(); user=data.user;
+  if(!user) return;
+  $("auth").classList.add("hidden"); $("app").classList.remove("hidden");
+  await loadProfile(); await loadDiscover();
+}
+
+async function loadProfile(){
+  const {data,error}=await sb.from("profiles").select("*").eq("id",user.id).maybeSingle();
+  if(error) return toast(error.message);
+  if(data){$("pName").value=data.full_name||"";$("pCity").value=data.city||"";$("pCountry").value=data.country||"";$("pGender").value=data.gender||"";$("pBio").value=data.bio||"";}
+}
+
+async function loadDiscover(){
+  const {data:swipes}=await sb.from("swipes").select("target_id").eq("swiper_id",user.id);
+  const {data:blocks}=await sb.from("blocks").select("blocked_id").eq("blocker_id",user.id);
+  const seen=new Set((swipes||[]).map(x=>x.target_id)); (blocks||[]).forEach(x=>seen.add(x.blocked_id)); seen.add(user.id);
+  const {data,error}=await sb.from("profiles").select("*").eq("is_public",true).limit(100);
+  if(error) return toast(error.message);
+  profiles=(data||[]).filter(p=>!seen.has(p.id));
+  currentIndex=0; renderCard();
+}
+
+
+const AI_SIGNAL_WORDS={
+positive:["kind","honest","respect","family","music","travel","laugh","growth","faithful","friendship","adventure","support"],
+risk:["send money","investment","crypto","gift card","wire transfer","western union","loan me","urgent cash","payment","financial help","recovery code","password"]
+};
+function aiAnalyzeProfile(p){
+ const text=`${p.full_name||""} ${p.bio||""} ${p.city||""}`.toLowerCase();
+ let score=50;
+ const positives=AI_SIGNAL_WORDS.positive.filter(w=>text.includes(w)).length;
+ const risks=AI_SIGNAL_WORDS.risk.filter(w=>text.includes(w)).length;
+ if(p.bio&&p.bio.length>=80)score+=8;
+ if(p.city&&$("pCity")&&$("pCity").value.trim()&&p.city.toLowerCase()===$("pCity").value.trim().toLowerCase())score+=12;
+ score+=Math.min(20,positives*2)-Math.min(20,risks*8);
+ score=Math.max(1,Math.min(99,Math.round(score)));
+ const safety=Math.max(5,Math.min(100,100-risks*20));
+ $("aiPanel").classList.remove("hidden");
+ $("compatScore").textContent=score+"%"; $("safetyScore").textContent=safety+"%";
+ $("compatScore").className=score>=75?"ai-good":score>=50?"ai-warn":"ai-risk";
+ $("safetyScore").className=safety>=80?"ai-good":safety>=50?"ai-warn":"ai-risk";
+ $("aiSummary").textContent=risks?"Potential financial/credential-request language detected. Never send money or private codes.":"No obvious financial-request signal was found in the visible profile text. Still verify people gradually.";
+}
+
+function renderCard(){
+  const el=$("discoverCard");
+  if(currentIndex>=profiles.length){el.innerHTML='<div class="empty"><h2>You’re all caught up ✨</h2><p>Come back later for new people.</p></div>';return;}
+  const p=profiles[currentIndex]; aiAnalyzeProfile(p); const img=p.avatar_url||"https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=900&q=85";
+  el.innerHTML=`<img src="${esc(img)}"><div class="shade"></div><div class="info"><div class="name">${esc(p.full_name||"Mi Amor member")}</div><div class="meta">${esc([p.gender,p.city,p.country].filter(Boolean).join(" · "))}</div><div class="bio">${esc(p.bio||"Looking for a meaningful connection.")}</div><div class="safety-row"><button class="report-btn" onclick="reportCurrentProfile()">Report</button><button class="safety-btn" onclick="blockCurrentProfile()">Block</button></div></div>`;
+}
+function esc(s){return String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]));}
+
+
+async function reportCurrentProfile(){
+ const p=profiles[currentIndex];if(!p)return;
+ const reason=(prompt("Reason: scam, fake profile, impersonation, harassment, spam, unsafe behavior, or other")||"").trim().toLowerCase();
+ if(!reason)return;
+ const allowed=["scam","fake profile","impersonation","harassment","spam","unsafe behavior","other"];
+ const safeReason=allowed.includes(reason)?reason:"other";
+ const details=(prompt("Optional details (max 1000 characters):")||"").slice(0,1000);
+ if(!rate(`report:${user.id}`,5,3600000))return toast("Too many reports. Try again later.");
+ const {error}=await sb.from("reports").insert({reporter_id:user.id,reported_user_id:p.id,reason:safeReason,details});
+ if(error)return toast("Reporting needs the reports table/security policy enabled.");
+ toast("Report submitted. Thank you for helping keep Mi Amor safe.");
+}
+async function blockCurrentProfile(){
+ const p=profiles[currentIndex];if(!p)return;
+ if(!confirm(`Block ${p.full_name||"this profile"}?`))return;
+ const {error}=await sb.from("blocks").upsert({blocker_id:user.id,blocked_id:p.id},{onConflict:"blocker_id,blocked_id"});
+ if(error)return toast("Blocking needs the blocks table/security policy enabled.");
+ profiles.splice(currentIndex,1);if(currentIndex>=profiles.length)currentIndex=Math.max(0,profiles.length-1);
+ renderCard();toast("Profile blocked.");
+}
+
+async function swipe(action){
+  if(!profiles[currentIndex]) return;
+  if(action!=="like" && action!=="pass") return;
+  if(!rate(`swipe:${user.id}`,30,60000)) return toast("Slow down a little and try again soon.");
+  const target=profiles[currentIndex].id;
+  const {error}=await sb.from("swipes").upsert({swiper_id:user.id,target_id:target,action},{onConflict:"swiper_id,target_id"});
+  if(error) return toast(error.message);
+  if(action==="like"){
+    const {data:mutual}=await sb.from("swipes").select("id").eq("swiper_id",target).eq("target_id",user.id).eq("action","like").maybeSingle();
+    if(mutual) toast("It’s a match! ♥");
+  }
+  currentIndex++; renderCard();
+}
+$("likeBtn").onclick=()=>swipe("like"); $("passBtn").onclick=()=>swipe("pass");
+
+function show(view){
+  ["homeView","matchesView","chatView","profileView"].forEach(x=>$(x).classList.add("hidden"));
+  $(view).classList.remove("hidden");
+  ["homeNav","matchesNav","chatNav","profileNav"].forEach(x=>$(x).classList.remove("active"));
+}
+$("homeNav").onclick=()=>{show("homeView");$("homeNav").classList.add("active")};
+$("matchesNav").onclick=async()=>{show("matchesView");$("matchesNav").classList.add("active");await loadMatches()};
+$("chatNav").onclick=async()=>{show("chatView");$("chatNav").classList.add("active");if(activeMatch) await loadMessages()};
+$("profileNav").onclick=async()=>{show("profileView");$("profileNav").classList.add("active");await loadProfile()};
+
+async function loadMatches(){
+  const {data,error}=await sb.from("matches").select("*").or(`user1_id.eq.${user.id},user2_id.eq.${user.id}`).order("created_at",{ascending:false});
+  if(error) return toast(error.message);
+  const ids=(data||[]).map(m=>m.user1_id===user.id?m.user2_id:m.user1_id);
+  let people=[];
+  if(ids.length){const r=await sb.from("profiles").select("*").in("id",ids);people=r.data||[];}
+  $("matchesList").innerHTML=people.length?people.map(p=>{
+    const m=(data||[]).find(x=>x.user1_id===p.id||x.user2_id===p.id);
+    return `<div class="match"><img class="avatar" src="${esc(p.avatar_url||"https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=160&q=80")}"><div style="flex:1"><b>${esc(p.full_name||"Match")}</b><div class="small">${esc(p.city||"")}</div></div><button class="icon" onclick='openChat(${JSON.stringify(m.id)},${JSON.stringify(p.full_name||"Match")})'>💬</button></div>`;
+  }).join(""):'<div class="empty">No matches yet. Keep discovering. ♥</div>';
+}
+async function openChat(matchId,name){activeMatch=matchId;$("chatTitle").textContent=name;$("chatSub").textContent="Private conversation";show("chatView");$("chatNav").classList.add("active");await loadMessages()}
+async function loadMessages(){
+  if(!activeMatch)return;
+  const {data,error}=await sb.from("messages").select("*").eq("match_id",activeMatch).order("created_at");
+  if(error)return toast(error.message);
+  $("chatBox").innerHTML=(data||[]).map(m=>`<div class="bubble ${m.sender_id===user.id?"mine":"theirs"}">${esc(m.message)}</div>`).join("")||'<div class="empty">Say hello 👋</div>';
+  $("chatBox").scrollTop=$("chatBox").scrollHeight;
+}
+async function sendMessage(){
+  const text=safeText($("chatInput").value,LIMITS.message);
+  if(!text||!activeMatch)return;
+  if(AI_SIGNAL_WORDS.risk.some(w=>text.toLowerCase().includes(w))&&!confirm("This message contains financial/credential-request language. Send anyway?"))return;
+  if(!rate(`msg:${user.id}`,20,60000)) return toast("You're sending messages too quickly.");
+  const {error}=await sb.from("messages").insert({match_id:activeMatch,sender_id:user.id,message:text});
+  if(error)return toast(error.message);$("chatInput").value="";await loadMessages();
+}
+$("sendBtn").onclick=sendMessage;$("chatInput").onkeydown=e=>{if(e.key==="Enter")sendMessage()};
+
+$("saveProfile").onclick=async()=>{
+  if(!rate(`profile:${user.id}`,10,60000)) return toast("Too many profile updates. Try again shortly.");
+  const payload={full_name:safeText($("pName").value,LIMITS.name),city:safeText($("pCity").value,LIMITS.city),country:safeText($("pCountry").value,LIMITS.country),gender:safeText($("pGender").value,LIMITS.gender),bio:safeText($("pBio").value,LIMITS.bio),is_public:true};
+  const validationError=validateProfile(payload);
+  if(validationError) return toast(validationError);
+  const {error}=await sb.from("profiles").update(payload).eq("id",user.id);
+  if(error)toast(error.message);else toast("Profile saved ✓");
+};
+$("uploadBtn").onclick=()=>$("photoInput").click();
+$("photoInput").onchange=async e=>{
+  const file=e.target.files[0];if(!file)return;
+  if(!rate(`upload:${user.id}`,10,3600000)) return toast("Too many uploads. Try again later.");
+  if(!(await isAllowedImage(file))) return toast("Use a valid JPG, PNG, or WebP image under 8MB.");
+  const safeFileName=file.name.replace(/[^a-zA-Z0-9._-]/g,"").slice(0,120) || "photo";
+  const path=`${user.id}/${crypto.randomUUID()}-${safeFileName}`;
+  const up=await sb.storage.from("profile-photos").upload(path,file,{upsert:false});
+  if(up.error)return toast(up.error.message);
+  const pub=sb.storage.from("profile-photos").getPublicUrl(path).data.publicUrl;
+  await sb.from("profile_photos").insert({user_id:user.id,storage_path:path,is_primary:true});
+  const {error}=await sb.from("profiles").update({avatar_url:pub}).eq("id",user.id);
+  if(error)return toast(error.message);$("photoStatus").textContent="Profile photo uploaded ✓";toast("Photo uploaded");
+};
+
+$("logout").onclick=async()=>{await sb.auth.signOut();location.reload()};
+
+(async()=>{
+  if(configured()){
+    sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+    const {data}=await sb.auth.getSession();if(data.session)await start();
+  }
+})();
+</script>
+</body>
+</html>
