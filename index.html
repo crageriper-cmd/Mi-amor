@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d0b12">
-<title>Mi Amor — Phone Verified, Intelligent Connections</title>
+<title>Mi Amor — Intelligent, Safer Connections</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--bg:#0b0910;--card:#15121b;--text:#fff;--muted:#aaa3b4;--pink:#ff3d78;--pink2:#ff6a95;--line:#292431}
@@ -37,22 +37,53 @@ input,textarea{width:100%;background:#0e0b12;border:1px solid var(--line);color:
 .safety-row{display:flex;gap:8px;margin-top:10px}.safety-btn,.report-btn{flex:1;border:1px solid #4a303a;background:#1a1218;color:#fff;border-radius:12px;padding:9px;font-weight:700;cursor:pointer}
 .ai-good{color:#8ee3bb}.ai-warn{color:#ffc56b}.ai-risk{color:#ff718f}
 
+
+.premium-auth{text-align:center}
+.auth-kicker{font-size:10px;letter-spacing:2px;font-weight:900;opacity:.62;margin:8px 0 10px}
+.premium-auth h2{margin:4px 0 6px;font-size:28px}
+.social-btn{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;border:1px solid #d9d5da;background:#fff;color:#17131a;border-radius:14px;padding:13px;font-size:15px;font-weight:800;cursor:pointer}
+.google-mark{display:grid;place-items:center;width:23px;height:23px;border-radius:50%;font-weight:900;font-size:17px}
+.auth-divider{display:flex;align-items:center;gap:10px;margin:18px 0;color:var(--muted);font-size:11px}
+.auth-divider:before,.auth-divider:after{content:"";height:1px;flex:1;background:currentColor;opacity:.28}
+.link-btn{background:none;border:0;color:#ff6e98;font-weight:800;padding:12px 4px;cursor:pointer}
+.secondary{width:100%;margin-top:9px}
+
 </style>
 </head>
 <body>
 <div id="toast" class="toast hidden"></div>
 
 <section id="auth" class="auth">
-  <div class="authbox">
+  <div class="authbox premium-auth">
     <div class="brand">Mi <span>Amor</span> ♥</div>
-    <p>Real connections. Real conversations. Your person could be one swipe away.</p>
-    <div class="tabs"><button id="loginTab" class="on">Sign in</button><button id="signupTab">Create account</button></div>
-    <div id="nameWrap" class="hidden"><input id="fullName" maxlength="80" autocomplete="name" placeholder="Your name"></div>
-    <input id="phone" type="tel" maxlength="20" autocomplete="tel" inputmode="tel" placeholder="+254 712 345 678">
-    <div id="otpWrap" class="hidden"><input id="otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit SMS code"></div>
-    <button id="authBtn" class="primary">Send code</button>
-    <button id="resendBtn" class="secondary hidden" type="button">Resend code</button>
-    <p class="small">We'll send a one-time SMS code. Never share your code with anyone, including someone claiming to be Mi Amor support.</p>
+    <div class="auth-kicker">SMARTER • SAFER • SIMPLER</div>
+    <h2 id="authTitle">Welcome back</h2>
+    <p id="authSubtitle">Sign in securely and get back to your connections.</p>
+
+    <button id="googleBtn" class="social-btn" type="button">
+      <span class="google-mark">G</span><span>Continue with Google</span>
+    </button>
+
+    <div class="auth-divider"><span>or continue with email</span></div>
+
+    <div id="nameWrap" class="hidden">
+      <input id="fullName" maxlength="80" autocomplete="name" placeholder="Your name">
+    </div>
+    <input id="email" type="email" maxlength="254" autocomplete="email" placeholder="Email address">
+
+    <button id="authBtn" class="primary" type="button">Email me a sign-in link</button>
+
+    <div id="otpWrap" class="hidden">
+      <input id="otp" type="text" inputmode="numeric" autocomplete="one-time-code"
+             maxlength="6" placeholder="6-digit code">
+      <button id="verifyBtn" class="secondary" type="button">Verify code</button>
+    </div>
+
+    <button id="switchMode" class="link-btn" type="button">
+      New to Mi Amor? Create an account
+    </button>
+    <p class="small">Passwordless login means there is no password for someone to steal.
+      Never share your sign-in link or verification code.</p>
   </div>
 </section>
 
@@ -144,85 +175,70 @@ const isAllowedImage = async (file) => {
   return jpg || png || webp;
 };
 
-let authModeSignup=false, otpSent=false, otpPhone="";
 
-$("loginTab").onclick=()=>authMode(false);
-$("signupTab").onclick=()=>authMode(true);
-$("resendBtn").onclick=()=>sendPhoneCode(true);
+let authModeSignup=false, emailCodeSent=false;
 
 function authMode(signup){
   authModeSignup=signup;
-  $("loginTab").classList.toggle("on",!signup);
-  $("signupTab").classList.toggle("on",signup);
   $("nameWrap").classList.toggle("hidden",!signup);
-  $("authBtn").textContent=otpSent?"Verify code":"Send code";
+  $("authTitle").textContent=signup?"Create your Mi Amor account":"Welcome back";
+  $("authSubtitle").textContent=signup
+    ?"Create an account in seconds — no password to remember."
+    :"Sign in securely and get back to your connections.";
+  $("authBtn").textContent="Email me a sign-in link";
+  $("switchMode").textContent=signup
+    ?"Already have an account? Sign in"
+    :"New to Mi Amor? Create an account";
 }
+$("switchMode").onclick=()=>authMode(!authModeSignup);
 
-function normalizePhone(value){
-  // Keep + and digits only. Supabase expects E.164-style phone numbers.
-  const v=String(value||"").trim();
-  if(!/^\+?[1-9]\d{7,14}$/.test(v.replace(/[\s().-]/g,""))) return null;
-  const digits=v.replace(/[^\d+]/g,"");
-  return digits.startsWith("+")?digits:"+"+digits;
-}
+$("googleBtn").onclick=async()=>{
+  if(!configured()) return toast("Add your Supabase URL and publishable key first.");
+  if(!rate("google-login",10,600000)) return toast("Too many sign-in attempts. Please wait.");
+  const {error}=await sb.auth.signInWithOAuth({
+    provider:"google",
+    options:{redirectTo:window.location.origin+window.location.pathname}
+  });
+  if(error) toast(error.message);
+};
 
 $("authBtn").onclick=async()=>{
-  if(!configured()) return toast("Add your Supabase URL and publishable key in index.html first.");
+  if(!configured()) return toast("Add your Supabase URL and publishable key first.");
+  const email=safeText($("email").value,254).toLowerCase().trim();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/i.test(email))
+    return toast("Enter a valid email address.");
 
-  if(!otpSent){
-    const phone=normalizePhone($("phone").value);
-    if(!phone) return toast("Enter a valid phone number with country code, e.g. +254712345678.");
-    if(!rate(`otp:${phone}`,3,600000)) return toast("Too many SMS requests. Please wait before trying again.");
-
+  if(authModeSignup){
     const fullName=safeText($("fullName").value,LIMITS.name);
-    if(authModeSignup && (!fullName || !validName(fullName)))
-      return toast("Enter a valid name (up to 80 characters).");
-
-    const options={shouldCreateUser:authModeSignup};
-    if(authModeSignup) options.data={full_name:fullName};
-
-    const {error}=await sb.auth.signInWithOtp({phone,options});
-    if(error) return toast(error.message);
-
-    otpPhone=phone;
-    otpSent=true;
-    $("otpWrap").classList.remove("hidden");
-    $("resendBtn").classList.remove("hidden");
-    $("authBtn").textContent="Verify code";
-    toast("Verification code sent by SMS.");
-    return;
+    if(!fullName||!validName(fullName)) return toast("Enter a valid name (up to 80 characters).");
   }
+  if(!rate(`email-auth:${email}`,3,600000))
+    return toast("Too many email requests. Please wait before trying again.");
 
-  const token=$("otp").value.trim();
-  if(!/^\d{6}$/.test(token)) return toast("Enter the 6-digit verification code.");
-  if(!rate(`verify:${otpPhone}`,8,600000)) return toast("Too many verification attempts. Please wait.");
+  const options={
+    shouldCreateUser:authModeSignup,
+    emailRedirectTo:window.location.origin+window.location.pathname
+  };
+  if(authModeSignup) options.data={full_name:safeText($("fullName").value,LIMITS.name)};
 
-  const {data,error}=await sb.auth.verifyOtp({
-    phone:otpPhone,
-    token,
-    type:"sms"
-  });
+  const {error}=await sb.auth.signInWithOtp({email,options});
   if(error) return toast(error.message);
-  if(!data.session) return toast("Verification succeeded, but no session was returned.");
 
+  emailCodeSent=true;
+  $("otpWrap").classList.remove("hidden");
+  toast("Check your email for your secure Mi Amor sign-in link.");
+};
+
+$("verifyBtn").onclick=async()=>{
+  const email=safeText($("email").value,254).toLowerCase().trim();
+  const token=safeText($("otp").value,6).replace(/\D/g,"");
+  if(!/^\d{6}$/.test(token)) return toast("Enter the 6-digit code.");
+  const {data,error}=await sb.auth.verifyOtp({email,token,type:"email"});
+  if(error) return toast(error.message);
+  if(!data.session) return toast("Verification completed. Please continue from the email link.");
   await start();
 };
-
-async function sendPhoneCode(isResend=false){
-  const phone=normalizePhone($("phone").value);
-  if(!phone) return toast("Enter a valid phone number with country code.");
-  if(!rate(`otp:${phone}`,3,600000)) return toast("Too many SMS requests. Please wait before trying again.");
-
-  const {error}=await sb.auth.signInWithOtp({
-    phone,
-    options:{shouldCreateUser:authModeSignup}
-  });
-  if(error) return toast(error.message);
-  otpPhone=phone; otpSent=true;
-  $("otpWrap").classList.remove("hidden");
-  $("authBtn").textContent="Verify code";
-  toast(isResend?"A new code was sent.":"Verification code sent by SMS.");
-};
+;
 
 async function start(){
   const {data}=await sb.auth.getUser(); user=data.user;
